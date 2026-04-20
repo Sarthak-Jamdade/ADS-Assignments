@@ -1,0 +1,116 @@
+#include<iostream>
+#include<string>
+#include<fstream>
+using namespace std;
+
+class Graph {
+    int totalNodes;
+    int adjencyList[100][100]; // Stores neighbors
+    int neiCount[100]; // No of neighbors we have
+
+public:
+    Graph(int nodes) {
+        totalNodes = nodes;
+        for(int i = 0; i<totalNodes; i++) {
+            neiCount[i] = 0;
+        }
+    }
+
+    void addEdge(int source, int destination) {
+        adjencyList[source][neiCount[source]++] = destination;
+        adjencyList[destination][neiCount[destination]++] = source;
+    }
+
+    void printGraph() {
+        for(int i = 0; i<totalNodes; i++) {
+            cout << "Node " << i << " is connected to: ";
+            for(int j = 0; j<neiCount[i]; j++) {
+                cout << adjencyList[i][j] << " ";
+            }
+            cout << endl;
+        }
+    }
+    
+    void BFS(int startNode) {
+        bool visited[100] = {false};
+        int queue[100];
+        int front = 0, rear = 0;
+
+        queue[rear++] = startNode;
+        visited[startNode] = true;
+
+        while(front < rear) {
+            int currentNode = queue[front++];
+            cout<<currentNode<<" ";
+
+            for(int i = 0; i < neiCount[currentNode]; i++) {
+                int neighbour = adjencyList[currentNode][i];
+
+                if(!visited[neighbour]) {
+                    queue[rear++] = neighbour;
+                    visited[neighbour] = true;
+                }
+            }
+        }
+    }
+
+    void DFS(int startNode) {
+        bool visited[100] = {false};
+        int stack[100];
+        int top = -1;
+
+        stack[++top] = startNode;
+        visited[startNode] = true;
+
+        while(top >= 0) {
+            int currentNode = stack[top--];
+            cout<<currentNode<<" ";
+
+            for(int i = 0; i<neiCount[currentNode]; i++) {
+                int neighbour = adjencyList[currentNode][i];
+
+                if(!visited[neighbour]) {
+                    stack[++top] = neighbour;
+                    visited[neighbour] = true;
+                }
+            }
+        }
+    }
+};
+
+int main() {
+    int nodes, edges;
+    
+    cout << "Enter number of nodes: ";
+    cin >> nodes;
+
+    Graph g(nodes);
+
+    cout << "Enter number of edges: ";
+    cin >> edges;
+
+    cout << "Enter edges (source destination):\n";
+    for(int i = 0; i < edges; i++) {
+        int u, v;
+        cin >> u >> v;
+        g.addEdge(u, v);
+    }
+
+    cout << "\nAdjacency List:\n";
+    g.printGraph();
+
+    int start;
+    cout << "\nEnter starting node for BFS: ";
+    cin >> start;
+
+    cout << "BFS Traversal: ";
+    g.BFS(start);
+
+    cout << "\nEnter starting node for DFS: ";
+    cin >> start;
+
+    cout << "DFS Traversal: ";
+    g.DFS(start);
+
+    return 0;
+}
