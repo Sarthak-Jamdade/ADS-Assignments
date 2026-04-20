@@ -1,0 +1,211 @@
+#include<iostream>
+using namespace std;
+
+struct node{
+    int key;
+    node *left, *right, *parent;
+    int bf;
+};
+
+class AVL{
+    node *root;
+
+    int max(int a, int b){
+        return a>b?a:b;
+    }
+
+    int ht(node *p){
+        if(!p) return -1;
+        return 1 + max(ht(p->left), ht(p->right));
+    }
+
+    node* imbalance(node *n){
+        while(n){
+            if(n->bf == 2 || n->bf == -2)
+                return n;
+            n = n->parent;
+        }
+        return n;
+    }
+
+    // -------- LL Rotation --------
+    void LLRotate(node *problemnode){
+        node *leftchild = problemnode->left;
+        node *leftrightchild = leftchild->right;
+        node *parent = problemnode->parent;
+
+        if(!parent){
+            root = leftchild;
+        }
+        else{
+            leftchild->parent = parent;
+            if(parent->key < problemnode->key)
+                parent->right = leftchild;
+            else
+                parent->left = leftchild;
+        }
+
+        leftchild->right = problemnode;
+        problemnode->parent = leftchild;
+
+        problemnode->left = leftrightchild;
+        if(leftrightchild)
+            leftrightchild->parent = problemnode;
+    }
+
+    // -------- RR Rotation --------
+    void RRRotate(node *problemnode){
+        node *rightchild = problemnode->right;
+        node *rightleftchild = rightchild->left;
+        node *parent = problemnode->parent;
+
+        if(!parent){
+            root = rightchild;
+        }
+        else{
+            rightchild->parent = parent;
+            if(parent->key < problemnode->key)
+                parent->right = rightchild;
+            else
+                parent->left = rightchild;
+        }
+
+        rightchild->left = problemnode;
+        problemnode->parent = rightchild;
+
+        problemnode->right = rightleftchild;
+        if(rightleftchild)
+            rightleftchild->parent = problemnode;
+    }
+
+    // -------- LR Rotation --------
+    void LRRotate(node *problemnode){
+        RRRotate(problemnode->left);
+        LLRotate(problemnode);
+    }
+
+    // -------- RL Rotation --------
+    void RLRotate(node *problemnode){
+        LLRotate(problemnode->right);
+        RRRotate(problemnode);
+    }
+
+    void adjust_bf(node *p){
+        node *nn = p;
+
+        while(p){
+            p->bf = ht(p->left) - ht(p->right);
+            p = p->parent;
+        }
+
+        node *i = imbalance(nn);
+
+        if(!i){
+            cout<<"\n"<<nn->key<<" No imbalance\n";
+            return;
+        }
+
+        // Identify rotation type
+        if(i->bf == 2){ // Left heavy
+            if(i->left && i->left->bf >= 0){
+                cout<<"\nLL Rotation\n";
+                LLRotate(i);
+            }
+            else{
+                cout<<"\nLR Rotation\n";
+                LRRotate(i);
+            }
+        }
+        else if(i->bf == -2){ // Right heavy
+            if(i->right && i->right->bf <= 0){
+                cout<<"\nRR Rotation\n";
+                RRRotate(i);
+            }
+            else{
+                cout<<"\nRL Rotation\n";
+                RLRotate(i);
+            }
+        }
+    }
+
+public:
+    AVL(){
+        root = NULL;
+    }
+
+    int height(){
+        return ht(root);
+    }
+
+    void insert(int data){
+        node *nn = new node;
+        if(!nn) return;
+
+        nn->key = data;
+        nn->left = nn->right = NULL;
+        nn->parent = NULL;
+        nn->bf = 0;
+
+        if(!root){
+            root = nn;
+            return;
+        }
+
+        node *ptr = root;
+
+        while(ptr){
+            if(ptr->key == data){
+                delete nn;
+                return;
+            }
+
+            if(ptr->key < data){
+                if(!ptr->right){
+                    ptr->right = nn;
+                    nn->parent = ptr;
+                    adjust_bf(nn);
+                    return;
+                }
+                ptr = ptr->right;
+            }
+            else{
+                if(!ptr->left){
+                    ptr->left = nn;
+                    nn->parent = ptr;
+                    adjust_bf(nn);
+                    return;
+                }
+                ptr = ptr->left;
+            }
+        }
+    }
+
+    void inorder(){
+        inorder_rec(root);
+        cout<<endl;
+    }
+
+    void inorder_rec(node *root){
+        if(!root) return;
+
+        inorder_rec(root->left);
+        cout<<root->key<<"\t"<<root->bf<<endl;
+        inorder_rec(root->right);
+    }
+};
+
+int main(){
+    AVL t;
+
+    t.insert(50);
+    t.insert(60);
+    t.insert(30);
+    t.insert(20);
+    t.insert(40);
+    t.insert(10);
+
+    t.inorder();
+    cout<<"\nHeight ="<<t.height()<<endl;
+
+    return 0;
+}
