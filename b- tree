@@ -1,0 +1,347 @@
+// A. Implement B-Tree of order three and perform following
+// operations:
+// 1. Insert
+// 2. Level order display
+// 3. Delete
+
+#include <iostream>
+#include <queue>
+#include <utility>
+using namespace std;
+
+const int ORDER = 3;
+const int MAX_KEYS = ORDER - 1;
+const int MIN_KEYS = (ORDER - 1) / 2;
+
+struct Node {
+int keys[ORDER];
+Node* children[ORDER + 1];
+int n;
+bool leaf;
+
+Node(bool isLeaf = true) : n(0), leaf(isLeaf) {
+for (int i = 0; i <= ORDER; ++i) children[i] = nullptr;
+}
+};
+
+class BTree {
+private:
+Node* root;
+
+pair<int, Node*> split(Node* node) {
+int mid = node->n / 2;
+int promoted = node->keys[mid];
+
+Node* right = new Node(node->leaf);
+right->n = node->n - mid - 1;
+
+for (int i = 0; i < right->n; ++i)
+right->keys[i] = node->keys[mid + 1 + i];
+
+if (!node->leaf)
+for (int i = 0; i <= right->n; ++i)
+right->children[i] = node->children[mid + 1 + i];
+
+node->n = mid;
+
+return make_pair(promoted, right);
+}
+
+pair<int, Node*> insertHelper(Node* node, int key) {
+int i = node->n - 1;
+
+if (node->leaf) {
+while (i >= 0 && key < node->keys[i]) {
+node->keys[i + 1] = node->keys[i];
+--i;
+}
+node->keys[i + 1] = key;
+++node->n;
+} else {
+while (i >= 0 && key < node->keys[i]) --i;
+++i;
+
+pair<int, Node*> res = insertHelper(node->children[i], key);
+int pk = res.first;
+Node* pc = res.second;
+
+if (pc) {
+for (int j = node->n - 1; j >= i; --j)
+node->keys[j + 1] = node->keys[j];
+
+for (int j = node->n; j >= i + 1; --j)
+node->children[j + 1] = node->children[j];
+
+node->keys[i] = pk;
+node->children[i + 1] = pc;
+++node->n;
+}
+}
+
+if (node->n == ORDER) return split(node);
+
+return make_pair(-1, (Node*)nullptr);
+}
+
+int getPredecessor(Node* node, int i) {
+Node* cur = node->children[i];
+while (!cur->leaf) cur = cur->children[cur->n];
+return cur->keys[cur->n - 1];
+}
+
+int getSuccessor(Node* node, int i) {
+Node* cur = node->children[i + 1];
+while (!cur->leaf) cur = cur->children[0];
+return cur->keys[0];
+}
+
+void borrowFromPrev(Node* node, int i) {
+Node* child = node->children[i];
+Node* sibling = node->children[i - 1];
+
+for (int j = child->n - 1; j >= 0; --j)
+child->keys[j + 1] = child->keys[j];
+
+if (!child->leaf)
+for (int j = child->n; j >= 0; --j)
+child->children[j + 1] = child->children[j];
+
+child->keys[0] = node->keys[i - 1];
+
+if (!child->leaf)
+child->children[0] = sibling->children[sibling->n];
+
+node->keys[i - 1] = sibling->keys[sibling->n - 1];
+
+++child->n;
+--sibling->n;
+}
+
+void borrowFromNext(Node* node, int i) {
+Node* child = node->children[i];
+Node* sibling = node->children[i + 1];
+
+child->keys[child->n] = node->keys[i];
+
+if (!child->leaf)
+child->children[child->n + 1] = sibling->children[0];
+
+node->keys[i] = sibling->keys[0];
+
+for (int j = 1; j < sibling->n; ++j)
+sibling->keys[j - 1] = sibling->keys[j];
+
+if (!sibling->leaf)
+for (int j = 1; j <= sibling->n; ++j)
+sibling->children[j - 1] = sibling->children[j];
+
+++child->n;
+--sibling->n;
+}
+
+void merge(Node* node, int i) {
+Node* left = node->children[i];
+Node* right = node->children[i + 1];
+
+left->keys[left->n] = node->keys[i];
+
+for (int j = 0; j < right->n; ++j)
+left->keys[left->n + 1 + j] = right->keys[j];
+
+if (!left->leaf)
+for (int j = 0; j <= right->n; ++j)
+left->children[left->n + 1 + j] = right->children[j];
+
+left->n += right->n + 1;
+
+for (int j = i + 1; j < node->n; ++j)
+node->keys[j - 1] = node->keys[j];
+
+for (int j = i + 2; j <= node->n; ++j)
+node->children[j - 1] = node->children[j];
+
+--node->n;
+delete right;
+}
+
+void fill(Node* node, int i) {
+if (i > 0 && node->children[i - 1]->n > MIN_KEYS)
+borrowFromPrev(node, i);
+else if (i < node->n && node->children[i + 1]->n > MIN_KEYS)
+borrowFromNext(node, i);
+else {
+if (i < node->n)
+merge(node, i);
+else
+merge(node, i - 1);
+}
+}
+
+void deleteHelper(Node* node, int key) {
+int i = 0;
+while (i < node->n && key > node->keys[i]) ++i;
+
+if (i < node->n && node->keys[i] == key) {
+if (node->leaf) {
+for (int j = i + 1; j < node->n; ++j)
+node->keys[j - 1] = node->keys[j];
+--node->n;
+} else if (node->children[i]->n > MIN_KEYS) {
+int pred = getPredecessor(node, i);
+node->keys[i] = pred;
+deleteHelper(node->children[i], pred);
+} else if (node->children[i + 1]->n > MIN_KEYS) {
+int succ = getSuccessor(node, i);
+node->keys[i] = succ;
+deleteHelper(node->children[i + 1], succ);
+} else {
+merge(node, i);
+deleteHelper(node->children[i], key);
+}
+} else {
+if (node->leaf) {
+cout << "Key " << key << " not found.\n";
+return;
+}
+
+bool inLast = (i == node->n);
+
+if (node->children[i]->n == MIN_KEYS)
+fill(node, i);
+
+if (inLast && i > node->n)
+deleteHelper(node->children[i - 1], key);
+else
+deleteHelper(node->children[i], key);
+}
+}
+
+void levelOrder(Node* r) {
+if (!r) {
+cout << "(empty tree)\n";
+return;
+}
+
+queue<pair<Node*, int> > q;
+q.push(make_pair(r, 0));
+
+int curLevel = -1;
+
+while (!q.empty()) {
+pair<Node*, int> temp = q.front();
+q.pop();
+
+Node* nd = temp.first;
+int lvl = temp.second;
+
+if (lvl != curLevel) {
+if (curLevel != -1) cout << "\n";
+curLevel = lvl;
+cout << "Level " << curLevel << " : ";
+}
+
+cout << "[";
+for (int i = 0; i < nd->n; ++i) {
+if (i) cout << "|";
+cout << nd->keys[i];
+}
+cout << "] ";
+
+if (!nd->leaf) {
+for (int i = 0; i <= nd->n; ++i) {
+if (nd->children[i])
+q.push(make_pair(nd->children[i], lvl + 1));
+}
+}
+}
+cout << "\n";
+}
+
+void freeTree(Node* nd) {
+if (!nd) return;
+if (!nd->leaf)
+for (int i = 0; i <= nd->n; ++i)
+freeTree(nd->children[i]);
+delete nd;
+}
+
+public:
+BTree() : root(nullptr) {}
+~BTree() { freeTree(root); }
+
+void insert(int key) {
+if (!root) {
+root = new Node(true);
+root->keys[0] = key;
+root->n = 1;
+return;
+}
+
+pair<int, Node*> res = insertHelper(root, key);
+int pk = res.first;
+Node* pc = res.second;
+
+if (pc) {
+Node* nr = new Node(false);
+nr->keys[0] = pk;
+nr->children[0] = root;
+nr->children[1] = pc;
+nr->n = 1;
+root = nr;
+}
+}
+
+void remove(int key) {
+if (!root) {
+cout << "Tree is empty.\n";
+return;
+}
+
+deleteHelper(root, key);
+
+if (root->n == 0) {
+Node* old = root;
+root = root->leaf ? nullptr : root->children[0];
+delete old;
+}
+}
+
+void display() {
+cout << "-----------------------------\n";
+levelOrder(root);
+cout << "-----------------------------\n";
+}
+};
+
+int main() {
+BTree t;
+
+int insertKeys[] = {10, 20, 5, 30, 15, 25, 40, 3, 35, 7};
+
+cout << "Inserting: ";
+for (int i = 0; i < 10; i++) {
+cout << insertKeys[i] << " ";
+t.insert(insertKeys[i]);
+}
+
+cout << "\n\nAfter all insertions:\n";
+t.display();
+
+cout << "Delete 15:\n";
+t.remove(15);
+t.display();
+
+cout << "Delete 10:\n";
+t.remove(10);
+t.display();
+
+cout << "Delete 20:\n";
+t.remove(20);
+t.display();
+
+cout << "Delete 25:\n";
+t.remove(25);
+t.display();
+
+return 0;
+}
