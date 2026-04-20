@@ -1,0 +1,259 @@
+Library.h
+// Library Book Management System, Book ID / ISBN,Title, Author, Copies Available
+// • Add new book
+// • Issue book (decrease count)
+// • Return book (increase count)
+// • Delete book if copies = 0
+// • Search book by ID
+// • Display all books sorted
+// • List books by same author
+// • Find most issued book
+// • Count total unique books
+// • Mirror book database
+// • Level-wise display
+
+#include<string>
+using namespace std;
+
+struct Book{
+int Book_id;
+string name, author;
+int copies;
+float price;
+int issued;
+};
+
+class Library{
+int s;
+Book *A; // Array of type Book
+public:
+Library(int n = 50);
+void addBook(int, string, string, int, float);
+void Display();
+void issueBook(int id);
+void deleteBook(int id);
+void returnBook(int id);
+void listByAuthor(string author);
+void searchBook(int id);
+int countBooks();
+void mostIssued();
+int searchIndex(int id);
+void mirror(int r);
+void levelDisplay();
+};
+
+
+Library.cpp
+
+#include<iostream>
+#include<climits>
+#include"library.h"
+using namespace std;
+
+Library:: Library(int n){
+s = n;
+A = new Book[s];
+if(!A)
+return;
+
+for(int i = 0; i < s;i++){
+A[i].Book_id = INT_MIN;
+A[i].issued = 0;
+}
+}
+
+void Library::addBook(int id, string n, string a, int c, float p){
+int k = 0;
+
+while(k < s){
+if(A[k].Book_id == INT_MIN){
+A[k].Book_id = id;
+A[k].name = n;
+A[k].author = a;
+A[k].copies = c;
+A[k].price = p;
+return;
+}
+
+if(A[k].Book_id == id)
+return;
+
+if(id < A[k].Book_id)
+k = 2*k + 1;
+else
+k = 2*k + 2;
+}
+return;
+}
+
+void Display_rec(Book *A, int s, int r){
+if(r >= s || A[r].Book_id == INT_MIN)
+return;
+
+Display_rec(A, s, 2*r + 1);
+
+cout<<"************************************************"<<endl;
+cout << A[r].Book_id << endl;
+cout << A[r].name << endl;
+cout << A[r].author << endl;
+cout << A[r].copies << endl;
+cout << A[r].price << endl << endl;
+
+Display_rec(A, s, 2*r + 2);
+}
+
+void Library::Display(){
+if(A[0].Book_id == INT_MIN){
+cout << "Empty Library";
+return;
+}
+
+Display_rec(A, s, 0);
+return;
+}
+
+
+main.cpp
+
+#include <iostream>
+#include <fstream>
+#include <string>
+#include "library.h"
+using namespace std;
+
+int main(){
+Library L(50);
+
+// -------- Load books from file ----------
+ifstream file("file.txt");
+
+if(!file){
+cout << "Error opening file\n";
+return 1;
+}
+
+int id, copies;
+float price;
+string name, author;
+char comma, quote;
+
+while(file >> id >> comma >> quote)
+{
+getline(file, name, '"');
+file >> comma >> quote;
+getline(file, author, '"');
+file >> comma >> copies >> comma >> price;
+file.ignore(1000, '\n');
+
+L.addBook(id, name, author, copies, price);
+}
+
+file.close();
+
+// -------- Menu Section ----------
+int choice;
+
+do {
+cout << "\n====== Library Menu ======\n";
+cout << "1. Add New Book\n";
+cout << "2. Issue Book\n";
+cout << "3. Return Book\n";
+cout << "4. Delete Book (copies = 0)\n";
+cout << "5. Search Book by ID\n";
+cout << "6. Display All Books (Sorted)\n";
+cout << "7. List Books by Same Author\n";
+cout << "8. Find Most Issued Book\n";
+cout << "9. Count Total Unique Books\n";
+cout << "10. Mirror Book Database\n";
+cout << "11. Level-wise Display\n";
+cout << "0. Exit\n";
+
+cout << "Enter Enter choice: ";
+cin >> choice;
+
+switch(choice){
+case 1:
+cin.ignore();
+cout << "Enter Book ID: ";
+cin >> id;
+cin.ignore();
+
+cout << "Enter Book Name: ";
+getline(cin, name);
+
+cout << "Enter Author: ";
+getline(cin, author);
+
+cout << "Enter Copies: ";
+cin >> copies;
+
+cout << "Enter Price: ";
+cin >> price;
+
+L.addBook(id, name, author, copies, price);
+break;
+
+case 2:
+cout << "Enter Book ID: ";
+cin >> id;
+L.issueBook(id);
+break;
+
+case 3:
+cout << "Enter Book ID: ";
+cin >> id;
+L.returnBook(id);
+break;
+
+case 4:
+cout << "Enter Book ID: ";
+cin >> id;
+L.deleteBook(id);
+break;
+
+case 5:
+cout << "Enter Book ID: ";
+cin >> id;
+L.searchBook(id);
+break;
+
+case 6:
+L.Display();
+break;
+
+case 7:
+cin.ignore();
+cout << "Enter Author Name: ";
+getline(cin, author);
+L.listByAuthor(author);
+break;
+
+case 8:
+L.mostIssued();
+break;
+
+case 9:
+cout << "Total Books: " << L.countBooks() << endl;
+break;
+
+case 10:
+L.mirror(0);
+cout << "Database Mirrored\n";
+break;
+
+case 11:
+L.levelDisplay();
+break;
+
+case 0:
+cout << "Exiting...\n";
+break;
+
+default:
+cout << "Invalid choice\n";
+}
+
+} while(choice != 0);
+
+return 0;
+}
