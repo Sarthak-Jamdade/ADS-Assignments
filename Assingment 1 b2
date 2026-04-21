@@ -1,0 +1,196 @@
+#include<iostream>
+#include<climits>
+#include"Employee.h"
+using namespace std;
+
+Payroll::Payroll(int n) {
+    s = n;
+    A = new Employee[s];
+
+    for(int i=0;i<s;i++)
+        A[i].id = INT_MIN;
+}
+
+// Add Employee
+void Payroll::addEmployee(int id, string n, string d, float sal) {
+    int k = 0;
+
+    while(k < s) {
+        if(A[k].id == INT_MIN) {
+            A[k].id = id;
+            A[k].name = n;
+            A[k].designation = d;
+            A[k].salary = sal;
+            return;
+        }
+
+        if(A[k].id == id)
+            return;
+
+        if(id < A[k].id)
+            k = 2*k + 1;
+        else
+            k = 2*k + 2;
+    }
+}
+
+// Search Index
+int Payroll::searchIndex(int id) {
+    int k = 0;
+
+    while(k < s && A[k].id != INT_MIN) {
+        if(A[k].id == id)
+            return k;
+
+        if(id < A[k].id)
+            k = 2*k + 1;
+        else
+            k = 2*k + 2;
+    }
+    return -1;
+}
+
+// Remove
+void Payroll::removeEmployee(int id) {
+    int idx = searchIndex(id);
+
+    if(idx == -1) {
+        cout<<"Employee not found\n";
+        return;
+    }
+
+    A[idx].id = INT_MIN;
+    cout<<"Employee removed\n";
+}
+
+// Search
+void Payroll::searchEmployee(int id) {
+    int idx = searchIndex(id);
+
+    if(idx == -1) {
+        cout<<"Not found\n";
+        return;
+    }
+
+    cout<<"ID: "<<A[idx].id<<endl;
+    cout<<"Name: "<<A[idx].name<<endl;
+    cout<<"Designation: "<<A[idx].designation<<endl;
+    cout<<"Salary: "<<A[idx].salary<<endl;
+}
+
+// Update
+void Payroll::updateEmployee(int id, string d, float sal) {
+    int idx = searchIndex(id);
+
+    if(idx == -1) {
+        cout<<"Not found\n";
+        return;
+    }
+
+    A[idx].designation = d;
+    A[idx].salary = sal;
+
+    cout<<"Updated\n";
+}
+
+// Display (Sorted)
+void displayRec(Employee *A, int s, int r) {
+    if(r >= s || A[r].id == INT_MIN)
+        return;
+
+    displayRec(A, s, 2*r+1);
+
+    cout<<"----------------------\n";
+    cout<<A[r].id<<endl;
+    cout<<A[r].name<<endl;
+    cout<<A[r].designation<<endl;
+    cout<<A[r].salary<<endl;
+
+    displayRec(A, s, 2*r+2);
+}
+
+void Payroll::display() {
+    if(A[0].id == INT_MIN) {
+        cout<<"Empty\n";
+        return;
+    }
+    displayRec(A, s, 0);
+}
+
+// Highest & Lowest
+void Payroll::highestLowest() {
+    float maxSal = -1, minSal = INT_MAX;
+    int maxIdx=-1, minIdx=-1;
+
+    for(int i=0;i<s;i++) {
+        if(A[i].id != INT_MIN) {
+            if(A[i].salary > maxSal) {
+                maxSal = A[i].salary;
+                maxIdx = i;
+            }
+            if(A[i].salary < minSal) {
+                minSal = A[i].salary;
+                minIdx = i;
+            }
+        }
+    }
+
+    if(maxIdx!=-1)
+        cout<<"Highest Paid: "<<A[maxIdx].name<<endl;
+
+    if(minIdx!=-1)
+        cout<<"Lowest Paid: "<<A[minIdx].name<<endl;
+}
+
+// Count by designation
+void Payroll::countByDesignation(string d) {
+    int count=0;
+
+    for(int i=0;i<s;i++) {
+        if(A[i].id != INT_MIN && A[i].designation == d)
+            count++;
+    }
+
+    cout<<"Count: "<<count<<endl;
+}
+
+// Salary range
+void Payroll::salaryRange(float low, float high) {
+    for(int i=0;i<s;i++) {
+        if(A[i].id != INT_MIN && A[i].salary >= low && A[i].salary <= high)
+            cout<<A[i].name<<" "<<A[i].salary<<endl;
+    }
+}
+
+// Copy Tree
+void Payroll::copyTree(Employee *dest, Employee *src, int i) {
+    if(i >= s || src[i].id == INT_MIN)
+        return;
+
+    dest[i] = src[i];
+
+    copyTree(dest, src, 2*i+1);
+    copyTree(dest, src, 2*i+2);
+}
+
+void Payroll::copyPayroll() {
+    Employee *B = new Employee[s];
+
+    for(int i=0;i<s;i++)
+        B[i].id = INT_MIN;
+
+    copyTree(B, A, 0);
+
+    cout<<"Payroll copied\n";
+}
+
+// Height
+int Payroll::height(int i) {
+    if(i >= s || A[i].id == INT_MIN)
+        return -1;
+
+    int left = height(2*i+1);
+    int right = height(2*i+2);
+
+    return 1 + max(left, right);
+}
